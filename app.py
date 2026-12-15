@@ -395,8 +395,109 @@ def register_sistemas(app):
                                criticidades=CRITICIDADES)
 
 
+def situacao_acesso(acesso, hoje=None):
+    """Classifica um acesso ativo: 'vencido', 'vencendo' (7 dias) ou 'ok'."""
+    if acesso["status"] != "ativo" or not acesso["validade"]:
+        return "ok"
+    hoje = hoje or date.today()
+    validade = date.fromisoformat(acesso["validade"])
+    if validade < hoje:
+        return "vencido"
+    if validade <= hoje + timedelta(days=7):
+        return "vencendo"
+    return "ok"
+
+
 def register_acessos(app):
-    pass
+    @app.route("/acessos")
+    @login_required
+    def acessos():
+        status = request.args.get("status", "ativo").strip()
+        sql = (
+            "SELECT a.*, u.nome AS usuario_nome, u.status AS usuario_status,"
+            " s.nome AS sistema_nome FROM acessos a"
+            " JOIN usuarios u ON u.id = a.usuario_id"
+            " JOIN sistemas s ON s.id = a.sistema_id WHERE 1=1")
+        params = []
+        if status in ("ativo", "revogado"):
+            sql += " AND a.status = ?"
+            params.append(status)
+        sql += " ORDER BY a.validade IS NULL, a.validade, u.nome"
+        linhas = []
+        for linha in get_db().execute(sql, params).fetchall():
+            item = dict(linha)
+            item["situacao"] = situacao_acesso(linha)
+            linhas.append(item)
+        return render_template("acessos.html", acessos=linhas, status=status)
+
+    @app.route("/acessos/novo", methods=["GET", "POST"])
+    @login_required
+    def acesso_novo():
+        db = get_db()
+        if request.method == "POST":
+            usuario_id = request.form.get("usuario_id", type=int)
+            sistema_id = request.form.get("sistema_id", type=int)
+            nivel = request.form.get("nivel", "leitura")
+            validade = request.form.get("validade", "").strip() or None
+            if nivel not in NIVEIS:
+                nivel = "leitura"
+            usuario = db.execute("SELECT * FROM usuarios WHERE id = ?",
+                                 (usuario_id,)).fetchone()
+            sistema = db.execute("SELECT * FROM sistemas WHERE id = ?",
+                                 (sistema_id,)).fetchone()
+            if not usuario or not sistema:
+                flash("Selecione um usuário e um sistema válidos.", "erro")
+            elif validade:
+                try:
+                    date.fromisoformat(validade)
+                except ValueError:
+                    flash("Data de validade inválida.", "erro")
+                    validade = "invalida"
+            if usuario and sistema and validade != "invalida":
+                duplicado = db.execute(
+                    "SELECT id FROM acessos WHERE usuario_id=? AND sistema_id=?"
+                    " AND status='ativo'", (usuario_id, sistema_id)).fetchone()
+                if duplicado:
+                    flash("Esse usuário já tem acesso ativo a esse sistema.",
+                          "erro")
+                else:
+                    db.execute(
+                        "INSERT INTO acessos (usuario_id, sistema_id, nivel,"
+                        " status, concedido_em, validade)"
+                        " VALUES (?, ?, ?, 'ativo', ?, ?)",
+                        (usuario_id, sistema_id, nivel, agora(), validade))
+                    db.commit()
+                    registrar_auditoria(
+                        "concedeu acesso",
+                        f"{usuario['nome']} → {sistema['nome']} ({nivel})")
+                    flash("Acesso concedido.")
+                    return redirect(url_for("acessos"))
+        usuarios = db.execute(
+            "SELECT * FROM usuarios ORDER BY nome").fetchall()
+        sistemas = db.execute(
+            "SELECT * FROM sistemas ORDER BY nome").fetchall()
+        return render_template("acesso_form.html", usuarios=usuarios,
+                               sistemas=sistemas, niveis=NIVEIS)
+
+    @app.route("/acessos/<int:acesso_id>/revogar", methods=["POST"])
+    @login_required
+    def acesso_revogar(acesso_id):
+        db = get_db()
+        acesso = db.execute(
+            "SELECT a.*, u.nome AS usuario_nome, s.nome AS sistema_nome"
+            " FROM acessos a JOIN usuarios u ON u.id = a.usuario_id"
+            " JOIN sistemas s ON s.id = a.sistema_id WHERE a.id = ?",
+            (acesso_id,)).fetchone()
+        if acesso and acesso["status"] == "ativo":
+            db.execute(
+                "UPDATE acessos SET status='revogado', revogado_em=?"
+                " WHERE id=?", (agora(), acesso_id))
+            db.commit()
+            registrar_auditoria(
+                "revogou acesso",
+                f"{acesso['usuario_nome']} → {acesso['sistema_nome']}")
+            flash("Acesso revogado.")
+        return redirect(url_for("acessos"))
 
 
 def register_auditoria_page(app):

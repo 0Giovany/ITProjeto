@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}Acessos{% endblock %}
+{% block conteudo %}
+<h1>Acessos</h1>
+<form class="filtros" method="get">
+  <select name="status">
+    <option value="ativo" {% if status == 'ativo' %}selected{% endif %}>Ativos</option>
+    <option value="revogado" {% if status == 'revogado' %}selected{% endif %}>Revogados</option>
+    <option value="" {% if status == '' %}selected{% endif %}>Todos</option>
+  </select>
+  <button class="btn sec" type="submit">Filtrar</button>
+  <a class="btn" href="{{ url_for('acesso_novo') }}">Conceder acesso</a>
+</form>
+<table>
+  <tr><th>Usuário</th><th>Sistema</th><th>Nível</th><th>Validade</th><th>Situação</th><th></th></tr>
+  {% for a in acessos %}
+  <tr>
+    <td><b>{{ a.usuario_nome }}</b>
+      {% if a.usuario_status == 'inativo' and a.status == 'ativo' %}
+      <br><span class="badge alerta">usuário inativo com acesso!</span>{% endif %}</td>
+    <td>{{ a.sistema_nome }}</td>
+    <td><span class="badge">{{ a.nivel }}</span></td>
+    <td>{{ a.validade or 'sem validade' }}</td>
+    <td>
+      {% if a.status == 'revogado' %}<span class="badge revogado">revogado</span>
+      {% elif a.situacao == 'vencido' %}<span class="badge vencido">vencido</span>
+      {% elif a.situacao == 'vencendo' %}<span class="badge vencendo">vencendo</span>
+      {% else %}<span class="badge ok">ativo</span>{% endif %}
+    </td>
+    <td>
+      {% if a.status == 'ativo' %}
+      <form method="post" action="{{ url_for('acesso_revogar', acesso_id=a.id) }}">
+        <button class="btn perigo pequeno" type="submit">Revogar</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">Nenhum acesso encontrado.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Conceder acesso{% endblock %}
+{% block conteudo %}
+<h1>Conceder acesso</h1>
+<div class="card" style="max-width:560px">
+<form method="post">
+  <div class="campo"><label>Usuário</label>
+    <select name="usuario_id" required>
+      {% for u in usuarios %}
+      <option value="{{ u.id }}">{{ u.nome }} ({{ u.setor }}){% if u.status == 'inativo' %} — inativo{% endif %}</option>
+      {% endfor %}
+    </select></div>
+  <div class="campo"><label>Sistema</label>
+    <select name="sistema_id" required>
+      {% for s in sistemas %}
+      <option value="{{ s.id }}">{{ s.nome }}</option>
+      {% endfor %}
+    </select></div>
+  <div class="campo"><label>Nível de permissão</label>
+    <select name="nivel">
+      {% for n in niveis %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+    </select></div>
+  <div class="campo"><label>Validade (opcional)</label>
+    <input name="validade" type="date"></div>
+  <button class="btn" type="submit">Conceder</button>
+  <a class="btn sec" href="{{ url_for('acessos') }}">Cancelar</a>
+</form>
+</div>
+{% endblock %}
