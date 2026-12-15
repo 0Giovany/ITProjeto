@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""
-ITProjeto — cadastro de usuários e acessos.
-
-Sistema web para a equipe de TI controlar quem tem acesso a quê:
-usuários, sistemas, concessões com nível de permissão e validade,
-alertas de acesso vencido e trilha de auditoria.
-
-Python + Flask + SQLite. Rode com: python3 app.py
-"""
 
 import os
 import sqlite3
@@ -118,7 +109,6 @@ def agora():
 
 
 def seed(db):
-    """Dados fictícios de demonstração, criados só na primeira execução."""
     db.execute(
         "INSERT INTO administradores (nome, email, senha_hash) VALUES (?, ?, ?)",
         ("Administrador", "admin@itprojeto.local",
@@ -213,8 +203,6 @@ def register_routes(app):
         session.clear()
         return redirect(url_for("login"))
 
-    # As próximas etapas registram dashboard, usuários, sistemas,
-    # acessos e auditoria aqui dentro.
     register_dashboard(app)
     register_usuarios(app)
     register_sistemas(app)
@@ -430,7 +418,6 @@ def register_sistemas(app):
 
 
 def situacao_acesso(acesso, hoje=None):
-    """Classifica um acesso ativo: 'vencido', 'vencendo' (7 dias) ou 'ok'."""
     if acesso["status"] != "ativo" or not acesso["validade"]:
         return "ok"
     hoje = hoje or date.today()
