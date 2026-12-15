@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+<h1>Usuários</h1>
+<form class="filtros" method="get">
+  <input name="q" value="{{ busca }}" placeholder="Buscar por nome, e-mail ou cargo">
+  <select name="status">
+    <option value="">Todos os status</option>
+    <option value="ativo" {% if status == 'ativo' %}selected{% endif %}>Ativos</option>
+    <option value="inativo" {% if status == 'inativo' %}selected{% endif %}>Inativos</option>
+  </select>
+  <select name="setor">
+    <option value="">Todos os setores</option>
+    {% for s in setores %}
+    <option value="{{ s }}" {% if setor == s %}selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn sec" type="submit">Filtrar</button>
+  <a class="btn" href="{{ url_for('usuario_novo') }}">Novo usuário</a>
+</form>
+<table>
+  <tr><th>Nome</th><th>Setor / Cargo</th><th>Status</th><th>Acessos ativos</th><th></th></tr>
+  {% for u in usuarios %}
+  <tr>
+    <td><b>{{ u.nome }}</b><br><span class="muted">{{ u.email }}</span></td>
+    <td>{{ u.setor }}<br><span class="muted">{{ u.cargo }}</span></td>
+    <td><span class="badge {{ u.status }}">{{ u.status }}</span>
+      {% if u.status == 'inativo' and u.acessos_ativos %}
+      <span class="badge alerta">inativo com acesso!</span>{% endif %}</td>
+    <td>{{ u.acessos_ativos }}</td>
+    <td style="white-space:nowrap">
+      <a class="btn sec pequeno" href="{{ url_for('usuario_editar', usuario_id=u.id) }}">Editar</a>
+      <form method="post" style="display:inline"
+            action="{{ url_for('usuario_alternar_status', usuario_id=u.id) }}">
+        <button class="btn sec pequeno" type="submit">
+          {{ 'Desativar' if u.status == 'ativo' else 'Ativar' }}</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">Nenhum usuário encontrado.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

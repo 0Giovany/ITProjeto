@@ -227,7 +227,107 @@ def register_dashboard(app):
 
 
 def register_usuarios(app):
-    pass
+    @app.route("/usuarios")
+    @login_required
+    def usuarios():
+        busca = request.args.get("q", "").strip()
+        status = request.args.get("status", "").strip()
+        setor = request.args.get("setor", "").strip()
+        sql = (
+            "SELECT u.*, COUNT(a.id) AS acessos_ativos FROM usuarios u"
+            " LEFT JOIN acessos a ON a.usuario_id = u.id AND a.status = 'ativo'"
+            " WHERE 1=1"
+        )
+        params = []
+        if busca:
+            sql += " AND (u.nome LIKE ? OR u.email LIKE ? OR u.cargo LIKE ?)"
+            params += [f"%{busca}%"] * 3
+        if status in ("ativo", "inativo"):
+            sql += " AND u.status = ?"
+            params.append(status)
+        if setor:
+            sql += " AND u.setor = ?"
+            params.append(setor)
+        sql += " GROUP BY u.id ORDER BY u.nome"
+        db = get_db()
+        setores = [r[0] for r in db.execute(
+            "SELECT DISTINCT setor FROM usuarios WHERE setor != '' ORDER BY setor")]
+        return render_template(
+            "usuarios.html", usuarios=db.execute(sql, params).fetchall(),
+            busca=busca, status=status, setor=setor, setores=setores)
+
+    def salvar_usuario(usuario_id=None):
+        nome = request.form.get("nome", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        setor = request.form.get("setor", "").strip()
+        cargo = request.form.get("cargo", "").strip()
+        status = request.form.get("status", "ativo")
+        if status not in ("ativo", "inativo"):
+            status = "ativo"
+        if not nome or not email:
+            flash("Nome e e-mail são obrigatórios.", "erro")
+            return None
+        db = get_db()
+        try:
+            if usuario_id:
+                db.execute(
+                    "UPDATE usuarios SET nome=?, email=?, setor=?, cargo=?,"
+                    " status=? WHERE id=?",
+                    (nome, email, setor, cargo, status, usuario_id))
+                acao = "editou usuário"
+            else:
+                db.execute(
+                    "INSERT INTO usuarios (nome, email, setor, cargo, status,"
+                    " criado_em) VALUES (?, ?, ?, ?, ?, ?)",
+                    (nome, email, setor, cargo, status, agora()))
+                acao = "cadastrou usuário"
+            db.commit()
+        except sqlite3.IntegrityError:
+            flash("Já existe um usuário com esse e-mail.", "erro")
+            return None
+        registrar_auditoria(acao, f"{nome} <{email}>")
+        flash("Usuário salvo.")
+        return redirect(url_for("usuarios"))
+
+    @app.route("/usuarios/novo", methods=["GET", "POST"])
+    @login_required
+    def usuario_novo():
+        if request.method == "POST":
+            resultado = salvar_usuario()
+            if resultado:
+                return resultado
+        return render_template("usuario_form.html", usuario=None)
+
+    @app.route("/usuarios/<int:usuario_id>/editar", methods=["GET", "POST"])
+    @login_required
+    def usuario_editar(usuario_id):
+        usuario = get_db().execute(
+            "SELECT * FROM usuarios WHERE id = ?", (usuario_id,)).fetchone()
+        if usuario is None:
+            flash("Usuário não encontrado.", "erro")
+            return redirect(url_for("usuarios"))
+        if request.method == "POST":
+            resultado = salvar_usuario(usuario_id)
+            if resultado:
+                return resultado
+        return render_template("usuario_form.html", usuario=usuario)
+
+    @app.route("/usuarios/<int:usuario_id>/alternar-status", methods=["POST"])
+    @login_required
+    def usuario_alternar_status(usuario_id):
+        db = get_db()
+        usuario = db.execute(
+            "SELECT * FROM usuarios WHERE id = ?", (usuario_id,)).fetchone()
+        if usuario:
+            novo = "inativo" if usuario["status"] == "ativo" else "ativo"
+            db.execute("UPDATE usuarios SET status=? WHERE id=?",
+                       (novo, usuario_id))
+            db.commit()
+            registrar_auditoria(
+                "desativou usuário" if novo == "inativo" else "ativou usuário",
+                f"{usuario['nome']} <{usuario['email']}>")
+            flash(f"Usuário {usuario['nome']} agora está {novo}.")
+        return redirect(url_for("usuarios"))
 
 
 def register_sistemas(app):
