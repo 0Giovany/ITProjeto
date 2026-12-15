@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<div class="card login-box">
+  <h1>Entrar</h1>
+  <p class="muted">Acesso restrito à equipe de TI.</p>
+  <form method="post">
+    <div class="campo">
+      <label for="email">E-mail</label>
+      <input id="email" name="email" type="email" required autocomplete="username">
+    </div>
+    <div class="campo">
+      <label for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" required autocomplete="current-password">
+    </div>
+    <button class="btn" type="submit" style="width:100%">Entrar</button>
+  </form>
+</div>
+{% endblock %}
