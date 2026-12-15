@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}ITProjeto{% endblock %} · Usuários e Acessos</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div class="logo">IT<span>Projeto</span></div>
+  {% if session.get('admin_id') %}
+  <nav>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('usuarios') }}">Usuários</a>
+    <a href="{{ url_for('sistemas') }}">Sistemas</a>
+    <a href="{{ url_for('acessos') }}">Acessos</a>
+    <a href="{{ url_for('auditoria') }}">Auditoria</a>
+    <a href="{{ url_for('logout') }}">Sair ({{ session.get('admin_nome') }})</a>
+  </nav>
+  {% endif %}
+</header>
+<main>
+  {% with mensagens = get_flashed_messages(with_categories=true) %}
+    {% for categoria, mensagem in mensagens %}
+      <div class="flash {{ categoria }}">{{ mensagem }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block conteudo %}{% endblock %}
+</main>
+</body>
+</html>
