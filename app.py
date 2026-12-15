@@ -331,7 +331,68 @@ def register_usuarios(app):
 
 
 def register_sistemas(app):
-    pass
+    @app.route("/sistemas")
+    @login_required
+    def sistemas():
+        linhas = get_db().execute(
+            "SELECT s.*, COUNT(a.id) AS acessos_ativos FROM sistemas s"
+            " LEFT JOIN acessos a ON a.sistema_id = s.id AND a.status = 'ativo'"
+            " GROUP BY s.id ORDER BY s.nome").fetchall()
+        return render_template("sistemas.html", sistemas=linhas)
+
+    def salvar_sistema(sistema_id=None):
+        nome = request.form.get("nome", "").strip()
+        descricao = request.form.get("descricao", "").strip()
+        criticidade = request.form.get("criticidade", "média")
+        if criticidade not in CRITICIDADES:
+            criticidade = "média"
+        if not nome:
+            flash("O nome do sistema é obrigatório.", "erro")
+            return None
+        db = get_db()
+        try:
+            if sistema_id:
+                db.execute(
+                    "UPDATE sistemas SET nome=?, descricao=?, criticidade=?"
+                    " WHERE id=?", (nome, descricao, criticidade, sistema_id))
+                acao = "editou sistema"
+            else:
+                db.execute(
+                    "INSERT INTO sistemas (nome, descricao, criticidade)"
+                    " VALUES (?, ?, ?)", (nome, descricao, criticidade))
+                acao = "cadastrou sistema"
+            db.commit()
+        except sqlite3.IntegrityError:
+            flash("Já existe um sistema com esse nome.", "erro")
+            return None
+        registrar_auditoria(acao, nome)
+        flash("Sistema salvo.")
+        return redirect(url_for("sistemas"))
+
+    @app.route("/sistemas/novo", methods=["GET", "POST"])
+    @login_required
+    def sistema_novo():
+        if request.method == "POST":
+            resultado = salvar_sistema()
+            if resultado:
+                return resultado
+        return render_template("sistema_form.html", sistema=None,
+                               criticidades=CRITICIDADES)
+
+    @app.route("/sistemas/<int:sistema_id>/editar", methods=["GET", "POST"])
+    @login_required
+    def sistema_editar(sistema_id):
+        sistema = get_db().execute(
+            "SELECT * FROM sistemas WHERE id = ?", (sistema_id,)).fetchone()
+        if sistema is None:
+            flash("Sistema não encontrado.", "erro")
+            return redirect(url_for("sistemas"))
+        if request.method == "POST":
+            resultado = salvar_sistema(sistema_id)
+            if resultado:
+                return resultado
+        return render_template("sistema_form.html", sistema=sistema,
+                               criticidades=CRITICIDADES)
 
 
 def register_acessos(app):

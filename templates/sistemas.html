@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Sistemas{% endblock %}
+{% block conteudo %}
+<h1>Sistemas</h1>
+<p><a class="btn" href="{{ url_for('sistema_novo') }}">Novo sistema</a></p>
+<table>
+  <tr><th>Nome</th><th>Descrição</th><th>Criticidade</th><th>Acessos ativos</th><th></th></tr>
+  {% for s in sistemas %}
+  <tr>
+    <td><b>{{ s.nome }}</b></td>
+    <td>{{ s.descricao }}</td>
+    <td><span class="badge">{{ s.criticidade }}</span></td>
+    <td>{{ s.acessos_ativos }}</td>
+    <td><a class="btn sec pequeno" href="{{ url_for('sistema_editar', sistema_id=s.id) }}">Editar</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">Nenhum sistema cadastrado.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

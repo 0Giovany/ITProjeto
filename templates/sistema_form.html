@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if sistema else 'Novo' }} sistema{% endblock %}
+{% block conteudo %}
+<h1>{{ 'Editar' if sistema else 'Novo' }} sistema</h1>
+<div class="card" style="max-width:560px">
+<form method="post">
+  <div class="campo"><label>Nome</label>
+    <input name="nome" required value="{{ sistema.nome if sistema else '' }}"></div>
+  <div class="campo"><label>Descrição</label>
+    <textarea name="descricao" rows="3">{{ sistema.descricao if sistema else '' }}</textarea></div>
+  <div class="campo"><label>Criticidade</label>
+    <select name="criticidade">
+      {% for c in criticidades %}
+      <option value="{{ c }}" {% if sistema and sistema.criticidade == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select></div>
+  <button class="btn" type="submit">Salvar</button>
+  <a class="btn sec" href="{{ url_for('sistemas') }}">Cancelar</a>
+</form>
+</div>
+{% endblock %}
