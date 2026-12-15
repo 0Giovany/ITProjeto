@@ -223,7 +223,41 @@ def register_routes(app):
 
 
 def register_dashboard(app):
-    pass
+    @app.route("/dashboard")
+    @login_required
+    def dashboard():
+        db = get_db()
+        hoje = date.today()
+        em_7_dias = (hoje + timedelta(days=7)).isoformat()
+        totais = {
+            "usuarios_ativos": db.execute(
+                "SELECT COUNT(*) FROM usuarios WHERE status='ativo'"
+            ).fetchone()[0],
+            "sistemas": db.execute(
+                "SELECT COUNT(*) FROM sistemas").fetchone()[0],
+            "acessos_ativos": db.execute(
+                "SELECT COUNT(*) FROM acessos WHERE status='ativo'"
+            ).fetchone()[0],
+            "vencendo": db.execute(
+                "SELECT COUNT(*) FROM acessos WHERE status='ativo'"
+                " AND validade IS NOT NULL AND validade <= ?",
+                (em_7_dias,)).fetchone()[0],
+            "inativos_com_acesso": db.execute(
+                "SELECT COUNT(DISTINCT u.id) FROM usuarios u"
+                " JOIN acessos a ON a.usuario_id = u.id"
+                " WHERE u.status='inativo' AND a.status='ativo'"
+            ).fetchone()[0],
+        }
+        por_sistema = db.execute(
+            "SELECT s.nome, COUNT(a.id) AS total FROM sistemas s"
+            " LEFT JOIN acessos a ON a.sistema_id = s.id AND a.status='ativo'"
+            " GROUP BY s.id ORDER BY total DESC, s.nome").fetchall()
+        maior = max([r["total"] for r in por_sistema], default=0) or 1
+        recentes = db.execute(
+            "SELECT * FROM auditoria ORDER BY id DESC LIMIT 5").fetchall()
+        return render_template(
+            "dashboard.html", totais=totais, por_sistema=por_sistema,
+            maior=maior, recentes=recentes)
 
 
 def register_usuarios(app):
@@ -501,7 +535,12 @@ def register_acessos(app):
 
 
 def register_auditoria_page(app):
-    pass
+    @app.route("/auditoria")
+    @login_required
+    def auditoria():
+        linhas = get_db().execute(
+            "SELECT * FROM auditoria ORDER BY id DESC LIMIT 200").fetchall()
+        return render_template("auditoria.html", registros=linhas)
 
 
 app = create_app()

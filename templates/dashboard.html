@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Dashboard{% endblock %}
+{% block conteudo %}
+<h1>Dashboard</h1>
+<div class="grid">
+  <div class="card"><div class="num">{{ totais.usuarios_ativos }}</div>
+    <div class="label">Usuários ativos</div></div>
+  <div class="card"><div class="num">{{ totais.sistemas }}</div>
+    <div class="label">Sistemas cadastrados</div></div>
+  <div class="card"><div class="num">{{ totais.acessos_ativos }}</div>
+    <div class="label">Acessos ativos</div></div>
+  <div class="card"><div class="num">{{ totais.vencendo }}</div>
+    <div class="label">Acessos vencidos ou vencendo em 7 dias</div></div>
+  <div class="card"><div class="num">{{ totais.inativos_com_acesso }}</div>
+    <div class="label">Usuários inativos ainda com acesso</div></div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <h2 style="margin-top:0">Acessos ativos por sistema</h2>
+  {% for s in por_sistema %}
+  <div class="linha-barra"><span>{{ s.nome }}</span><b>{{ s.total }}</b></div>
+  <div class="barra"><i style="width:{{ (s.total * 100 / maior)|round }}%"></i></div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Últimas ações (auditoria)</h2>
+  {% for r in recentes %}
+  <p style="margin:8px 0"><b>{{ r.acao }}</b> — {{ r.detalhe }}
+    <br><span class="muted">{{ r.criado_em }} · por {{ r.admin_nome }}</span></p>
+  {% else %}
+  <p class="muted">Nenhuma ação registrada ainda.</p>
+  {% endfor %}
+</div>
+{% endblock %}
